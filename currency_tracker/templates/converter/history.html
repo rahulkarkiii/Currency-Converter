@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load converter_extras %}
+{% block title %}History — Vantage FX{% endblock %}
+
+{% block content %}
+<div class="page-shell">
+  <div class="section-title" style="margin-top:36px;">
+    <h2>Conversion history</h2>
+    <span class="text-dim text-sm">Last {{ conversions|length }} conversions</span>
+  </div>
+
+  <div class="glass card" style="padding: 8px 24px;">
+    {% if conversions %}
+    <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>From</th>
+          <th>To</th>
+          <th class="numeric">Amount</th>
+          <th class="numeric">Rate</th>
+          <th class="numeric">Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in conversions %}
+        <tr>
+          <td class="text-dim text-sm">{{ c.created_at|date:"M j, Y — H:i" }}</td>
+          <td>{{ c.from_currency|flag }} {{ c.from_currency }}</td>
+          <td>{{ c.to_currency|flag }} {{ c.to_currency }}</td>
+          <td class="numeric mono">{{ c.amount|floatformat:2 }}</td>
+          <td class="numeric mono">{{ c.rate|floatformat:6 }}</td>
+          <td class="numeric mono">{{ c.result|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="icon">🕓</div>
+      <p>No conversions yet. Head back to the converter to make your first one.</p>
+      <a href="{% url 'converter:home' %}" class="btn btn-primary">Convert now</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

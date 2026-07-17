@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load converter_extras %}
+{% block title %}Rate Alerts — Vantage FX{% endblock %}
+
+{% block content %}
+<div class="page-shell">
+  <div class="section-title" style="margin-top:36px;">
+    <h2>Rate alerts</h2>
+  </div>
+
+  <div class="grid split-114" style="align-items:start;">
+    <div class="glass card">
+      <h3 style="margin-top:0;">Create an alert</h3>
+      <form method="post">
+        {% csrf_token %}
+        <div class="field">
+          <label for="{{ form.base_currency.id_for_label }}">Base currency</label>
+          {{ form.base_currency }}
+        </div>
+        <div class="field">
+          <label for="{{ form.target_currency.id_for_label }}">Target currency</label>
+          {{ form.target_currency }}
+        </div>
+        <div class="field">
+          <label for="{{ form.condition.id_for_label }}">Condition</label>
+          {{ form.condition }}
+        </div>
+        <div class="field">
+          <label for="{{ form.target_rate.id_for_label }}">Target rate</label>
+          {{ form.target_rate }}
+        </div>
+        {% if form.non_field_errors %}<ul class="errorlist">{{ form.non_field_errors }}</ul>{% endif %}
+        <button type="submit" class="btn btn-primary btn-block">🔔 Create alert</button>
+      </form>
+      <p class="help-text">We check active alerts whenever you visit this page, and via a scheduled <code>check_alerts</code> management command for background monitoring.</p>
+    </div>
+
+    <div>
+      {% if alerts %}
+        {% for alert in alerts %}
+        <div class="glass card mb-16">
+          <div class="flex-between" style="flex-wrap:wrap; gap:10px;">
+            <div class="flex-center gap-8">
+              <span class="flags">{{ alert.base_currency|flag }}{{ alert.target_currency|flag }}</span>
+              <div>
+                <div style="font-weight:600;">{{ alert.base_currency }}/{{ alert.target_currency }}</div>
+                <div class="text-dim text-sm">
+                  {{ alert.get_condition_display }} <span class="mono">{{ alert.target_rate|floatformat:4 }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex-center gap-8">
+              {% if not alert.is_active %}
+                <span class="badge badge-mint">Triggered {{ alert.triggered_at|date:"M j" }}</span>
+              {% else %}
+                <span class="badge badge-violet">Watching</span>
+                {% if alert.last_checked_rate %}
+                  <span class="text-dim text-sm mono">now {{ alert.last_checked_rate|floatformat:4 }}</span>
+                {% endif %}
+              {% endif %}
+              <form method="post" action="{% url 'converter:remove_alert' alert.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+              </form>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="glass empty-state">
+          <div class="icon">🔔</div>
+          <p>No alerts yet. Create one to get notified the moment a rate moves.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

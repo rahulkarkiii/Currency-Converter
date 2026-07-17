@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Log in — Vantage FX{% endblock %}
+
+{% block content %}
+<div class="container-narrow auth-shell">
+  <div class="glass auth-card rise-in">
+    <h2 class="auth-title display-font">Welcome back</h2>
+    <p class="auth-sub">Log in to access your history, favorites and alerts.</p>
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<ul class="errorlist">{{ form.non_field_errors }}</ul>{% endif %}
+      <div class="field">
+        <label for="{{ form.username.id_for_label }}">Username</label>
+        {{ form.username }}
+        {{ form.username.errors }}
+      </div>
+      <div class="field">
+        <label for="{{ form.password.id_for_label }}">Password</label>
+        {{ form.password }}
+        {{ form.password.errors }}
+      </div>
+      <button type="submit" class="btn btn-primary btn-block mt-8">Log in</button>
+    </form>
+    <p class="text-center text-sm mt-16 text-muted">
+      Don't have an account? <a href="{% url 'accounts:register' %}" style="color:var(--mint); font-weight:600;">Sign up</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

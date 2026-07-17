@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Sign up — Vantage FX{% endblock %}
+
+{% block content %}
+<div class="container-narrow auth-shell">
+  <div class="glass auth-card rise-in">
+    <h2 class="auth-title display-font">Create your account</h2>
+    <p class="auth-sub">Save history, star favorite pairs, and set rate alerts.</p>
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<ul class="errorlist">{{ form.non_field_errors }}</ul>{% endif %}
+      <div class="field">
+        <label for="{{ form.username.id_for_label }}">Username</label>
+        {{ form.username }}
+        {{ form.username.errors }}
+      </div>
+      <div class="field">
+        <label for="{{ form.email.id_for_label }}">Email</label>
+        {{ form.email }}
+        {{ form.email.errors }}
+      </div>
+      <div class="field">
+        <label for="{{ form.base_currency.id_for_label }}">Preferred base currency</label>
+        {{ form.base_currency }}
+      </div>
+      <div class="field">
+        <label for="{{ form.password1.id_for_label }}">Password</label>
+        {{ form.password1 }}
+        {{ form.password1.errors }}
+      </div>
+      <div class="field">
+        <label for="{{ form.password2.id_for_label }}">Confirm password</label>
+        {{ form.password2 }}
+        {{ form.password2.errors }}
+      </div>
+      <button type="submit" class="btn btn-primary btn-block mt-8">Create account</button>
+    </form>
+    <p class="text-center text-sm mt-16 text-muted">
+      Already have an account? <a href="{% url 'accounts:login' %}" style="color:var(--mint); font-weight:600;">Log in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

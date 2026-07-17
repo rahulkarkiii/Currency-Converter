@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load converter_extras %}
+{% block title %}Your profile — Vantage FX{% endblock %}
+
+{% block content %}
+<div class="page-shell">
+  <div class="section-title" style="margin-top:36px;">
+    <h2>Your profile</h2>
+  </div>
+
+  <div class="grid grid-3 mb-24">
+    <div class="glass card text-center">
+      <div class="stat-value mono" style="font-size:1.8rem;">{{ favorites_count }}</div>
+      <div class="text-dim text-sm">Favorite pairs</div>
+    </div>
+    <div class="glass card text-center">
+      <div class="stat-value mono" style="font-size:1.8rem;">{{ active_alerts_count }}</div>
+      <div class="text-dim text-sm">Active alerts</div>
+    </div>
+    <div class="glass card text-center">
+      <div class="stat-value mono" style="font-size:1.8rem;">{{ recent_conversions|length }}</div>
+      <div class="text-dim text-sm">Recent conversions</div>
+    </div>
+  </div>
+
+  <div class="grid split-11" style="align-items:start;">
+    <div class="glass card">
+      <h3 style="margin-top:0;">Account details</h3>
+      <form method="post">
+        {% csrf_token %}
+        <div class="field">
+          <label for="{{ account_form.email.id_for_label }}">Email</label>
+          {{ account_form.email }}
+        </div>
+        <div class="field">
+          <label for="{{ account_form.first_name.id_for_label }}">First name</label>
+          {{ account_form.first_name }}
+        </div>
+        <div class="field">
+          <label for="{{ account_form.last_name.id_for_label }}">Last name</label>
+          {{ account_form.last_name }}
+        </div>
+        <button type="submit" name="save_account" class="btn btn-primary btn-block">Save details</button>
+      </form>
+      <a href="{% url 'accounts:password_change' %}" class="text-sm" style="color:var(--violet); display:block; margin-top:14px;">Change password →</a>
+    </div>
+
+    <div class="glass card">
+      <h3 style="margin-top:0;">Preferences</h3>
+      <form method="post">
+        {% csrf_token %}
+        <div class="field">
+          <label for="{{ profile_form.base_currency.id_for_label }}">Default base currency</label>
+          {{ profile_form.base_currency }}
+        </div>
+        <div class="field">
+          <label for="{{ profile_form.theme.id_for_label }}">Theme</label>
+          {{ profile_form.theme }}
+        </div>
+        <div class="field flex-center gap-8">
+          {{ profile_form.notify_by_email }}
+          <label for="{{ profile_form.notify_by_email.id_for_label }}" style="margin:0;">Email me when an alert triggers</label>
+        </div>
+        <button type="submit" name="save_profile" class="btn btn-primary btn-block">Save preferences</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="section-title">
+    <h2>Recent conversions</h2>
+    <a href="{% url 'converter:history' %}" class="text-sm" style="color:var(--violet);">View all →</a>
+  </div>
+  <div class="glass card" style="padding: 8px 24px;">
+    {% if recent_conversions %}
+    <div class="table-scroll">
+    <table class="data-table">
+      <tbody>
+        {% for c in recent_conversions %}
+        <tr>
+          <td class="text-dim text-sm">{{ c.created_at|date:"M j — H:i" }}</td>
+          <td>{{ c.from_currency|flag }} {{ c.from_currency }} → {{ c.to_currency|flag }} {{ c.to_currency }}</td>
+          <td class="numeric mono">{{ c.amount|floatformat:2 }} → {{ c.result|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p class="text-muted text-sm" style="padding:20px 0;">No conversions yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

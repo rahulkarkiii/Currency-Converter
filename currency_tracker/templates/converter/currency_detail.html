@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% load static converter_extras %}
+
+{% block title %}{{ code }}/{{ target }} — Vantage FX{% endblock %}
+
+{% block content %}
+<div class="page-shell">
+
+  <div class="flex-between mt-24 mb-8" style="flex-wrap:wrap; gap:16px;">
+    <div class="flex-center gap-12">
+      <span style="font-size:2.4rem;">{{ currency.flag }}</span>
+      <div>
+        <h1 style="margin:0; font-size:1.8rem;">{{ code }} <span class="text-dim">/</span> {{ target }}</h1>
+        <div class="text-muted text-sm">{{ currency.name }} → {{ target_currency.name }}</div>
+      </div>
+    </div>
+    <form method="get" class="flex gap-8">
+      <select name="target" class="form-control currency-select" onchange="this.form.submit()">
+        {% for c in all_currencies %}
+          <option value="{{ c.code }}" {% if c.code == target %}selected{% endif %}>{{ c.flag }} {{ c.code }} — {{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  <div class="grid split-21" style="align-items:start;">
+    <div class="glass card {% if change_pct > 0 %}trend-up{% elif change_pct < 0 %}trend-down{% endif %} rise-in">
+      <div class="flex-between mb-16" style="flex-wrap:wrap; gap:10px;">
+        <div>
+          <div class="stat-value mono" style="font-size:1.9rem; font-weight:600;">{{ latest_rate|floatformat:6 }}</div>
+          <div class="text-sm">
+            {% if change_pct is not None %}
+              <span class="badge {% if change_pct >= 0 %}badge-mint{% else %}badge-rose{% endif %}">
+                {% if change_pct >= 0 %}▲{% else %}▼{% endif %} {{ change_pct|floatformat:2 }}%
+              </span>
+              <span class="text-dim">over {{ days }} days</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="range-tabs">
+          <span class="range-tab {% if days == 7 %}active{% endif %}" data-days="7">7D</span>
+          <span class="range-tab {% if days == 30 %}active{% endif %}" data-days="30">30D</span>
+          <span class="range-tab {% if days == 90 %}active{% endif %}" data-days="90">90D</span>
+          <span class="range-tab {% if days == 365 %}active{% endif %}" data-days="365">1Y</span>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="rate-chart" data-base="{{ code }}" data-target="{{ target }}"></canvas>
+      </div>
+      <div class="text-dim text-sm mt-8">
+        <span id="chart-live-badge" class="live-dot {% if not is_live %}offline{% endif %}"></span>
+        {% if is_live %}Live historical data{% else %}Demo data (API unavailable){% endif %}
+      </div>
+    </div>
+
+    <div class="grid" style="gap:20px;">
+      <div class="glass card">
+        <h3 class="mt-8" style="margin-top:0;">Quick convert</h3>
+        <form method="post" action="{% url 'converter:home' %}">
+          {% csrf_token %}
+          <div class="field">
+            <label>Amount</label>
+            <input type="number" step="any" name="amount" value="1" class="form-control">
+          </div>
+          <input type="hidden" name="from_currency" value="{{ code }}">
+          <input type="hidden" name="to_currency" value="{{ target }}">
+          <button type="submit" class="btn btn-primary btn-block">Convert {{ code }} → {{ target }}</button>
+        </form>
+      </div>
+
+      {% if user.is_authenticated %}
+      <div class="glass card">
+        <h3 style="margin-top:0;">Save this pair</h3>
+        <form method="post" action="{% url 'converter:favorites' %}">
+          {% csrf_token %}
+          <input type="hidden" name="base_currency" value="{{ code }}">
+          <input type="hidden" name="target_currency" value="{{ target }}">
+          <button type="submit" class="btn btn-block">☆ Add to favorites</button>
+        </form>
+      </div>
+      <div class="glass card">
+        <h3 style="margin-top:0;">Set a rate alert</h3>
+        <form method="post" action="{% url 'converter:alerts' %}">
+          {% csrf_token %}
+          <input type="hidden" name="base_currency" value="{{ code }}">
+          <input type="hidden" name="target_currency" value="{{ target }}">
+          <div class="field">
+            <label>Notify me when the rate</label>
+            <select name="condition" class="form-control">
+              <option value="above">Rises above</option>
+              <option value="below">Falls below</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Target rate</label>
+            <input type="number" step="any" name="target_rate" value="{{ latest_rate|floatformat:4 }}" class="form-control">
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Create alert</button>
+        </form>
+      </div>
+      {% else %}
+      <div class="glass card text-center">
+        <p class="text-muted text-sm">Log in to save favorites and set rate alerts.</p>
+        <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-block">Log in</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script id="initial-series-data" type="application/json">{{ series_json|safe }}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+{% endblock %}

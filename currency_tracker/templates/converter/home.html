@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% load static converter_extras %}
+
+{% block content %}
+<div class="page-shell">
+
+  <div class="hero rise-in">
+    <span class="eyebrow">Live · Real-time rates</span>
+    <h1>Convert any currency,<br>instantly.</h1>
+    <p class="lead">Track live exchange rates, chart historical trends, and get notified the moment your target rate hits — across every major currency in the world.</p>
+  </div>
+
+  <div class="grid split-13" style="align-items:start;">
+
+    <div class="glass converter-card rise-in rise-in-1">
+      <form method="post" id="convert-form">
+        {% csrf_token %}
+        <div class="amount-row">
+          <div class="field" style="margin-bottom:0;">
+            <label for="id_amount">Amount</label>
+            {{ form.amount }}
+          </div>
+          <button type="button" class="swap-btn" id="swap-currencies" title="Swap currencies">⇄</button>
+          <div class="field" style="margin-bottom:0;">
+            <label for="id_to_currency">To</label>
+            {{ form.to_currency }}
+          </div>
+        </div>
+        <div class="field mt-16">
+          <label for="id_from_currency">From</label>
+          {{ form.from_currency }}
+        </div>
+        <button type="submit" class="btn btn-primary btn-block mt-8">Convert</button>
+        {% if form.non_field_errors %}<ul class="errorlist">{{ form.non_field_errors }}</ul>{% endif %}
+      </form>
+
+      <div class="result-panel" id="result-panel" {% if not result %}style="display:none;"{% endif %}>
+        <div class="text-sm text-muted flex-center" id="result-live-dot-wrap">
+          <span class="live-dot {% if not is_live_conversion %}offline{% endif %}" id="result-live-dot"></span>
+          {% if is_live_conversion %}Live rate{% else %}Demo rate (API unavailable){% endif %}
+        </div>
+        <div class="result-figure mono" id="result-figure">
+          {% if result %}{{ result|floatformat:4 }} {{ form.to_currency.value }}{% endif %}
+        </div>
+        <div class="result-sub mono" id="result-rate">
+          {% if rate %}1 {{ form.from_currency.value }} = {{ rate|floatformat:6 }} {{ form.to_currency.value }}{% endif %}
+        </div>
+      </div>
+
+      {% if favorites %}
+      <div class="mt-24">
+        <div class="text-sm text-muted mb-8">Your favorite pairs</div>
+        <div class="flex gap-8" style="flex-wrap:wrap;">
+          {% for fav in favorites %}
+            <a href="{% url 'converter:currency_detail' fav.base_currency %}?target={{ fav.target_currency }}" class="badge badge-violet">
+              {{ fav.base_currency|flag }} {{ fav.base_currency }}/{{ fav.target_currency }} {{ fav.target_currency|flag }}
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="glass card rise-in rise-in-2">
+      <div class="flex-between mb-16">
+        <h3 style="margin:0;">Popular pairs</h3>
+        <span class="badge {% if popular_is_live %}badge-mint{% else %}badge-muted{% endif %}">
+          {% if popular_is_live %}Live{% else %}Demo{% endif %}
+        </span>
+      </div>
+      {% for pair in popular_pairs %}
+        <a href="{% url 'converter:currency_detail' base %}?target={{ pair.currency.code }}" class="pair-card flex-between" style="border-bottom:1px solid var(--border); text-decoration:none;">
+          <span class="flex-center gap-8">
+            <span class="flags">{{ base|flag }}{{ pair.currency.flag }}</span>
+            <span>{{ base }}/{{ pair.currency.code }}</span>
+          </span>
+          <span class="rate-value">{{ pair.rate|floatformat:4 }}</span>
+        </a>
+      {% empty %}
+        <p class="text-muted text-sm">No pairs available right now.</p>
+      {% endfor %}
+    </div>
+
+  </div>
+
+  <div class="section-title">
+    <h2>Browse all currencies</h2>
+    <span class="text-dim text-sm">{{ all_currencies|length }} currencies supported</span>
+  </div>
+  <div class="grid grid-4">
+    {% for c in all_currencies %}
+      <a href="{% url 'converter:currency_detail' c.code %}" class="glass card" style="padding:16px 18px;">
+        <div class="flex-center gap-8">
+          <span style="font-size:1.5rem;">{{ c.flag }}</span>
+          <div>
+            <div style="font-weight:600;">{{ c.code }}</div>
+            <div class="text-dim text-sm">{{ c.name }}</div>
+          </div>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{{ all_currencies|json_script:"currency-data" }}
+<script>window.CURRENCY_LIST = JSON.parse(document.getElementById('currency-data').textContent);</script>
+<script src="{% static 'js/converter.js' %}"></script>
+{% endblock %}
